@@ -4,8 +4,10 @@ import asyncio
 
 def main():
     """Main entry point for the package."""
-    from .mcp_server import main as server_main
-    asyncio.run(server_main())
+    from .mcp_server import create_neural_network_server
+
+    server = create_neural_network_server()
+    asyncio.run(server.run())
 
 if __name__ == "__main__":
     main()
