@@ -1,338 +1,246 @@
 # MCP Neural Network Tool
 
-Enhanced Multi-Target Neural Network Training and Prediction System with comprehensive experiment reporting capabilities.
+面向 MCP 客户端的多目标神经网络训练与预测服务。项目基于 PyTorch、scikit-learn、Optuna 和 FastMCP，支持回归、分类、异步训练队列、交叉验证、模型管理，以及训练/预测 HTML 报告。
 
-## Features
+## 功能概览
 
-### Core Functionality
-- **Multi-target regression** support (single or multiple target variables)
-- **Hyperparameter optimization** using Optuna (TPE/GP algorithms)
-- **Cross-validation training** with detailed performance tracking
-- **Ensemble predictions** using CV-fold models
-- **FastMCP server** integration for easy API access
-- **Comprehensive experiment reporting** for both training and prediction
+- 回归训练：支持单目标和多目标回归。
+- 分类训练：支持数值标签和字符串标签，自动编码类别。
+- 异步任务队列：训练提交后立即返回 `model_id`，可轮询进度和结果。
+- 超参数优化：使用 Optuna TPE；安装可选依赖后可使用 GP。
+- 交叉验证与集成预测：保存每折模型，预测时对 CV 模型结果做集成。
+- 报告输出：生成训练曲线、CV 图、Markdown 报告和交互式 HTML 报告。
+- 文件预测和值预测：支持 CSV、Excel 和直接输入特征值。
+- 模型管理：列出、查看、删除已训练模型。
 
-### Advanced Reporting
-- **Training Reports**: Academic-style reports with data processing details, hyperparameter optimization, training curves, and cross-validation results
-- **Prediction Reports**: Detailed experiment documentation with original scale features and predictions
-- **Multi-target visualization**: Individual scatter plots for each target
-- **Data preservation**: Both scaled and original scale data saved
+## 环境要求
 
-### 🚀 Model Training
-- **Automated Hyperparameter Optimization**: Uses Optuna for Bayesian optimization (TPE or Gaussian Process)
-- **Cross-Validation**: Built-in k-fold cross-validation for robust model evaluation
-- **Multi-Target Support**: Train models for single or multiple target variables simultaneously
-- **Automatic Model ID Generation**: Each model gets a unique UUID for easy identification
-- **Organized Model Storage**: Models saved in `./trained_model` directory with dedicated folders
-- **Complete Configuration Saving**: All training parameters and preprocessing information preserved
-- **Data Preprocessing**: Automatic standardization and preprocessing of input data
-
-### 🔮 Prediction Capabilities
-- **File-based Predictions**: Make predictions on data from CSV/Excel files
-- **Value-based Predictions**: Direct prediction from feature value lists
-- **Batch Predictions**: Efficient batch processing of multiple predictions
-- **Multi-Target Predictions**: Support for predicting multiple targets simultaneously
-- **Ensemble Predictions**: Averages predictions from all cross-validation folds
-- **Confidence Intervals**: Optional prediction statistics and confidence intervals
-
-### 📊 Model Management
-- **Folder-Based Organization**: Each model gets its own folder in `./trained_model/`
-- **Model Registry**: List, view, and manage all trained models
-- **Model Metadata**: Detailed information about model architecture and performance
-- **Prediction History**: Save prediction results to model folders automatically
-- **Model Deletion**: Clean removal of unwanted models and their folders
-- **Automatic Scaling**: Preserves data preprocessing for consistent predictions
-
-## Installation
-
-### Prerequisites
 - Python 3.11+
-- CUDA-compatible GPU (optional, for faster training)
+- uv 0.7.20（当前开发环境）
+- CUDA GPU 可选；没有 GPU 时会使用 CPU 训练。
 
-### Install Dependencies
+## 安装
+
+推荐使用 uv：
 
 ```bash
-# Install the package in development mode
-pip install -e .
-
-# For Gaussian Process optimization (optional)
-pip install -e ".[gp]"
-
-# For development tools (optional)
-pip install -e ".[dev]"
+uv venv
+uv pip install -r requirements.txt
+uv pip install -e .
 ```
 
-## Quick Start
-
-### Installation
+如果需要开发工具：
 
 ```bash
-# Install dependencies
+uv pip install -e ".[dev]"
+```
+
+如果需要 Gaussian Process 优化：
+
+```bash
+uv pip install -e ".[gp]"
+```
+
+也可以使用 pip：
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# Or using uv
-uv sync
+pip install -e .
 ```
 
-### Basic Usage
+`requirements.txt` 是根据当前 uv 虚拟环境 `.venv` 的真实安装版本导出的固定版本依赖。
 
-1. **Training a Model**:
-```python
-result = await train_neural_network(
-    training_file="data.csv",
-    target_columns=1,  # Number of target columns
-    n_trials=100,
-    cv_folds=5,
-    num_epochs=500,
-    algorithm="TPE",
-    loss_function="MAE"
-)
+## 启动 MCP 工具
+
+### 1. stdio 模式
+
+适合 Codex Desktop、Claude Desktop 等通过标准输入输出启动 MCP Server 的客户端。
+
+安装为可编辑包后，可以直接运行：
+
+```bash
+mcp-nn-server
 ```
 
-2. **Making Predictions with Experiment Report**:
-```python
-result = await predict_with_experiment_report(
-    prediction_file="test_data.csv",
-    model_id="your-model-id",
-    output_dir=None,  # Auto-generated
-    experiment_name="Production Experiment"
-)
+或者不依赖 console script：
+
+```bash
+python -m mcp_nn_tool
 ```
 
-## API Reference
+MCP 客户端配置示例：
 
-### Training Tools
-
-#### `train_neural_network`
-Train a neural network with hyperparameter optimization and comprehensive reporting.
-
-**Parameters:**
-- `training_file` (str): Path to training data (CSV/Excel)
-- `target_columns` (int): Number of target columns (default: 1)
-- `n_trials` (int): Hyperparameter optimization trials (default: 100)
-- `cv_folds` (int): Cross-validation folds (default: 5)
-- `num_epochs` (int): Training epochs per fold (default: 500)
-- `algorithm` (str): "TPE" or "GP" (default: "TPE")
-- `loss_function` (str): "MAE" or "MSE" (default: "MAE")
-
-**Returns:** Training results with model ID and performance metrics
-
-### Prediction Tools
-
-#### `predict_from_file`
-Make predictions on data from a file with optional experiment reporting.
-
-**Parameters:**
-- `model_id` (str): ID of the trained model
-- `prediction_file` (str): Path to CSV file containing prediction data  
-- `generate_experiment_report` (bool, optional): Generate detailed experiment report (default: False)
-
-**Returns:** Dictionary containing prediction results and file paths
-
-**Generated Files:**
-- **Basic Mode** (always): Single CSV with original scale features and predictions
-- **Experiment Mode** (when `generate_experiment_report=True`):
-  - `*_scaled.csv`: Preprocessed features + scaled predictions
-  - `*_original.csv`: Original scale features + original scale predictions  
-  - `*_detailed.csv`: Comprehensive results with statistics
-  - `*_report.md`: Detailed experiment documentation
-  - `*_metadata.json`: Experiment configuration and statistics
-
-**Example:**
-```python
-# Basic prediction (saves 1 CSV file)
-result = await client.call_tool("predict_from_file", {
-    "model_id": "your_model_id",
-    "prediction_file": "prediction_data.csv"
-})
-
-# Prediction with detailed experiment report (saves 5 files)
-detailed_result = await client.call_tool("predict_from_file", {
-    "model_id": "your_model_id", 
-    "prediction_file": "prediction_data.csv",
-    "generate_experiment_report": True
-})
+```json
+{
+  "mcpServers": {
+    "mcp-nn-tool": {
+      "command": "/Users/ysl/Desktop/Code/MCP_NN_Tool/.venv/bin/python",
+      "args": ["-m", "mcp_nn_tool"],
+      "cwd": "/Users/ysl/Desktop/Code/MCP_NN_Tool"
+    }
+  }
+}
 ```
 
-#### `predict_from_values`
-Make prediction from feature values with optional experiment reporting.
+### 2. Streamable HTTP 模式
 
-**Parameters:**
-- `model_id` (str): ID of the trained model
-- `feature_values` (list): List of numerical feature values  
-- `generate_experiment_report` (bool, optional): Generate detailed experiment report (default: False)
+适合 Web 客户端、CherryStudio 或需要 HTTP 访问的场景。该模式同时提供 MCP 接口、健康检查、模型文件列表和下载服务。
 
-**Returns:** Dictionary containing prediction results and file paths
-
-**Generated Files:**
-- **Basic Mode** (always): Single CSV with original scale features and predictions
-- **Experiment Mode** (when `generate_experiment_report=True`):
-  - `*_scaled.csv`: Preprocessed features + scaled predictions
-  - `*_original.csv`: Original scale features + original scale predictions
-  - `*_detailed.csv`: Comprehensive results with statistics
-  - `*_report.md`: Detailed experiment documentation
-  - `*_metadata.json`: Experiment configuration and statistics
-
-**Example:**
-```python
-# Basic single prediction (saves 1 CSV file)
-result = await client.call_tool("predict_from_values", {
-    "model_id": "your_model_id",
-    "feature_values": [1.5, 2.5, 3.5, 4.5]
-})
-
-# Single prediction with detailed experiment report (saves 5 files)
-detailed_result = await client.call_tool("predict_from_values", {
-    "model_id": "your_model_id",
-    "feature_values": [1.5, 2.5, 3.5, 4.5],
-    "generate_experiment_report": True
-})
+```bash
+python single_port_server.py
 ```
 
-### Model Management
+指定地址和端口：
 
-#### `list_models`
-List all saved models with metadata.
+```bash
+python single_port_server.py --host 0.0.0.0 --port 8090
+```
 
-#### `get_model_info`
-Get detailed information about a specific model.
+默认端点：
 
-#### `delete_model`
-Delete a saved model and its files.
+- MCP endpoint: `http://localhost:8090/mcp`
+- Server info: `http://localhost:8090/api/info`
+- Health check: `http://localhost:8090/api/health`
+- Model files: `http://localhost:8090/api/models/list`
+- File download: `http://localhost:8090/api/download/file/{path}`
+- Static models: `http://localhost:8090/static/models/{path}`
+- Static reports: `http://localhost:8090/static/reports/{path}`
 
-## Data Format
+## MCP 工具列表
 
-### Training Data
-CSV/Excel files with:
-- Feature columns first
-- Target columns last
-- Numerical data only
-- No missing values
+### 训练
 
-Example for single target:
+- `train_neural_network_regression`
+  - 提交神经网络回归训练任务。
+  - 主要参数：`training_file`、`target_columns`、`n_trials`、`cv_folds`、`num_epochs`、`algorithm`、`loss_function`。
+
+- `train_classification_model_neural_network`
+  - 提交神经网络分类训练任务。
+  - 主要参数：`training_file`、`n_trials`、`cv_folds`、`num_epochs`、`algorithm`。
+
+训练工具会立即返回 `model_id`。使用 `get_training_results(model_id)` 查询进度和最终结果。
+
+### 预测
+
+- `predict_from_file_neural_network`
+  - 使用已训练模型对 CSV/Excel 文件做批量预测。
+
+- `predict_from_values_neural_network`
+  - 使用已训练模型对单条或多条特征值做预测。
+  - 单条示例：`[1.0, 2.0, 3.0]`
+  - 批量示例：`[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]`
+
+### 模型管理
+
+- `list_neural_network_models`
+- `get_neural_network_model_info`
+- `delete_neural_network_model`
+
+### 训练队列
+
+- `get_training_results`
+- `list_training_tasks`
+- `get_nn_queue_status`
+- `cancel_nn_training_task`
+
+## 数据格式
+
+训练数据要求：
+
+- CSV 或 Excel 文件。
+- 特征列在前，目标列在最后。
+- 数值特征。
+- 不包含缺失值。
+
+回归示例：
+
 ```csv
 feature_1,feature_2,feature_3,target
 1.0,2.5,3.2,10.5
 2.1,3.6,4.1,12.3
-...
 ```
 
-Example for multi-target:
+多目标回归示例：
+
 ```csv
 feature_1,feature_2,target_1,target_2
 1.0,2.5,10.5,20.1
 2.1,3.6,12.3,22.8
-...
 ```
 
-### Prediction Data
-Same format as training data but without target columns:
+分类示例：
+
+```csv
+feature_1,feature_2,label
+1.0,2.5,cat
+2.1,3.6,dog
+```
+
+预测文件只需要包含训练时对应的特征列：
+
 ```csv
 feature_1,feature_2,feature_3
 1.5,2.8,3.5
 2.3,4.1,4.8
-...
 ```
 
-## Experiment Reports
+## 使用流程
 
-### Training Report Features
-- **Data Processing**: Detailed preprocessing pipeline documentation
-- **Hyperparameter Optimization**: Search space and optimization results
-- **Cross-Validation**: Fold-wise performance and ensemble statistics  
-- **Training Curves**: Loss progression with dynamic labeling based on loss function
-- **Multi-target Support**: Individual performance metrics and visualizations
-- **Reproducibility**: Complete experimental setup documentation
+1. 启动 MCP Server。
+2. 调用 `train_neural_network_regression` 或 `train_classification_model_neural_network` 提交训练任务。
+3. 保存返回的 `model_id`。
+4. 调用 `get_training_results` 查询任务状态。
+5. 任务完成后，调用预测或模型管理工具。
 
-### Prediction Report Features
-- **Comprehensive Results**: Original and scaled features/predictions
-- **Uncertainty Quantification**: Model agreement and confidence intervals
-- **Statistical Analysis**: Prediction distributions and summary statistics
-- **Quality Assurance**: Data validation and processing verification
-- **Multi-target Visualization**: Individual analysis for each target variable
+训练任务状态：
 
-## File Structure
+- `pending`
+- `running`
+- `completed`
+- `failed`
+- `cancelled`
 
-### Training Output
-```
-trained_model/{model_id}/
-├── model_metadata.json              # Model configuration
-├── model_states.pth                 # CV fold model weights
-├── best_params.json                 # Optimized hyperparameters  
-├── scalers.pkl                      # Preprocessing scalers
-├── column_names.json                # Feature/target names
-├── hyperparameter_optimization_trials.csv  # Optimization history
-├── training_history.csv             # Training metrics per epoch
-├── training_curves.png              # Training visualization
-├── cv_predictions_scatter*.png      # Cross-validation scatter plots
-└── academic_report.md               # Comprehensive training report
-```
+## 模型与报告产物
 
-### Prediction Output
-```
-prediction_experiment_{timestamp}/
-├── prediction_results_detailed.csv  # Complete results with original scale
-├── experiment_metadata.json         # Experiment configuration
-└── prediction_experiment_report.md  # Detailed experiment documentation
+训练和预测产物默认写入：
+
+```text
+trained_models/{user_id}/{model_id}/
+├── model_metadata.json
+├── model_states.pth
+├── best_params.json
+├── scalers.pkl
+├── column_names.json
+├── hyperparameter_optimization_trials.csv
+├── training_history.csv
+├── training_curves.png
+├── cv_predictions*.csv
+├── cv_predictions_scatter*.png
+├── academic_report.md
+└── nn_training_report_*.html
 ```
 
-## Advanced Features
+预测报告会写入模型目录下的 `predictions/` 子目录；HTTP 模式还会提供下载链接和静态访问链接。
 
-### Multi-Target Regression
-- Supports any number of target variables
-- Individual performance metrics per target
-- Separate visualization for each target
-- Target-specific confidence intervals
+## 开发命令
 
-### Data Processing
-- **StandardScaler normalization** for features and targets
-- **Cross-validation leak prevention** with fold-specific scaling
-- **Inverse transformation** to original scale for interpretability
-- **Data quality validation** with comprehensive checks
+```bash
+black src/ --line-length 88
+isort src/ --profile black
+mypy src/
+pytest
+```
 
-### Ensemble Prediction
-- Uses all cross-validation fold models
-- Simple averaging for robust predictions
-- Uncertainty quantification via model agreement
-- Confidence intervals based on ensemble variance
+## Git 与安全说明
 
-### Loss Function Support
-- **MAE (L1Loss)**: Mean Absolute Error for robust training
-- **MSE (MSELoss)**: Mean Squared Error for traditional regression
-- **Dynamic reporting**: Training curves adapt to selected loss function
+以下内容不会提交到 GitHub：
 
-## Examples
+- `.env`、`.env.local` 等环境变量文件
+- `.venv/` 虚拟环境
+- `trained_model/`、`trained_models/` 训练模型产物
+- `reports/` 报告产物
+- `__pycache__/`、`.pytest_cache/` 等缓存目录
 
-See `examples/example_usage.py` for comprehensive usage examples including:
-- Basic training workflow
-- Prediction with experiment reporting
-- Multi-target regression
-- FastMCP server usage
-
-## Requirements
-
-- Python 3.8+
-- PyTorch
-- scikit-learn
-- pandas
-- numpy
-- optuna
-- matplotlib
-- seaborn
-- mcp (FastMCP)
-
-## License
-
-[Add your license information here]
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Add tests for new functionality
-4. Ensure code follows Google-style documentation
-5. Submit a pull request
-
-## Support
-
-For issues, questions, or contributions, please open an issue on the project repository.
+如果本地已经误跟踪了模型或缓存文件，需要单独执行 `git rm --cached` 后再提交。

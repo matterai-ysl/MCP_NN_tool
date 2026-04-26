@@ -12,6 +12,9 @@ Thumbs.db
 .trained_models/
 .reports/
 .trained_model/
+trained_models/
+trained_model/
+reports/
 # 操作系统相关
 .DS_Store
 .DS_Store?
@@ -49,6 +52,7 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
 ENV/
 env.bak/
 venv.bak/
